@@ -1,0 +1,11 @@
+{
+  "_id": {"$oid": "6791b4ac0eab7c29403df0a2"},
+  "title": "Winter at Lake Zhalan",
+  "genre": "Fiction",
+  "price": {"$numberDecimal": "6490.00"},
+  "stock": 12,
+  "authors": [{
+    "authorId": {"$oid": "6791b4ac0eab7c29403df0a1"}, "name": "Dana Orman"
+  }],
+  "rating": {"sum": 5, "count": 1}
+}
