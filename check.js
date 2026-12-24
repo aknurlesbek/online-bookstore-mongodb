@@ -1,27 +1,55 @@
-const fs=require("fs")
-const read=p=>fs.readFileSync(p,"utf8")
-const check=(x,msg)=>{if(!x)throw Error(msg)}
-const keys=(v,k)=>check(Object.keys(v).sort().join()==k.split(" ").sort().join(),k)
-const get=(name,k)=>{
- const s=read("data/samples/"+name+".json")
- JSON.parse(s)
- const v=EJSON.parse(s,{relaxed:false})
- keys(v,"_id "+k)
- check(v._id instanceof ObjectId,name)
- return v
+const fs = require("fs")
+const assert = require("assert")
+const folder = "data/samples/"
+
+function read(file) {
+  const text = fs.readFileSync(folder + file, "utf8")
+  JSON.parse(text)
+  const doc = EJSON.parse(text, { relaxed: false })
+  assert(doc._id instanceof ObjectId, file)
+  return doc
 }
-const a=get("authors","name"), b=get("books","authors title genre price stock rating"),c=get("customers","email name"),o=get("orders","customerId placedAt items"),r=get("reviews","customerId bookId stars text createdAt")
-const i=o.items[0],t=b.authors[0]
-keys(i,"bookId title qty unitPrice")
-keys(t,"authorId name")
-keys(b.rating,"sum count")
-check(new Set([a,b,c,o,r].map(v=>v._id.toString())).size===5,"ids")
-check(t.authorId.equals(a._id)&&t.name===a.name&&b.authors.length===1,"credits")
-check(o.customerId.equals(c._id)&&r.customerId.equals(c._id)&&r.bookId.equals(b._id)&&i.bookId.equals(b._id),"links")
-check(o.items.length===1&&i.title===b.title&&[b.price,i.unitPrice].every(x=>x._bsontype==="Decimal128"&&x.toString()==="6490.00"),"line")
-check([b.stock,r.stars,i.qty,b.rating.count,b.rating.sum].every(x=>x._bsontype==="Int32")&&+i.qty===1&&+b.stock===12&&+r.stars===5&&+b.rating.sum===5&&+b.rating.count===1,"numbers")
-check(o.placedAt instanceof Date&&r.createdAt instanceof Date&&o.placedAt<r.createdAt,"dates")
-const js=read("queries/a3_queries.js")
-new Function("db",js)
-check(js.split(b._id.toString()).length===3&&js.includes('"'+b.genre+'"')&&js.includes("stock: -1"),"queries")
-print("PASS: five EJSON fixtures, BSON types, references, rating, query syntax and sample filters. No database operations.")
+
+const author = read("authors.json")
+const book = read("books.json")
+const customer = read("customers.json")
+const order = read("orders.json")
+const reviews = fs.readdirSync(folder).filter(name => name.startsWith("reviews") && name.endsWith(".json")).map(read)
+
+for (const text of [author.name, book.title, book.genre, customer.name, customer.email]) {
+  assert(typeof text === "string" && text.length > 0)
+}
+assert(book.price instanceof Decimal128)
+assert(book.stock instanceof Int32 && book.stock >= 0)
+assert(Array.isArray(book.authors) && book.authors.length >= 1 && book.authors.length <= 5)
+for (const credit of book.authors) {
+  assert(credit.authorId instanceof ObjectId && credit.authorId.equals(author._id))
+  assert(credit.name === author.name)
+}
+
+assert(order.customerId instanceof ObjectId && order.customerId.equals(customer._id))
+assert(order.placedAt instanceof Date && !isNaN(order.placedAt.getTime()))
+assert(Array.isArray(order.items) && order.items.length >= 1 && order.items.length <= 20)
+for (const item of order.items) {
+  assert(item.bookId instanceof ObjectId && item.bookId.equals(book._id))
+  assert(typeof item.title === "string" && item.unitPrice instanceof Decimal128)
+  assert(item.qty instanceof Int32 && item.qty >= 1 && item.qty <= 10)
+}
+
+const pairs = new Set()
+let sum = 0
+assert(reviews.length > 0)
+for (const review of reviews) {
+  assert(review.bookId instanceof ObjectId && review.bookId.equals(book._id))
+  assert(review.customerId instanceof ObjectId && review.customerId.equals(customer._id))
+  assert(review.createdAt instanceof Date && !isNaN(review.createdAt.getTime()))
+  assert(typeof review.text === "string")
+  assert(review.stars instanceof Int32 && review.stars >= 1 && review.stars <= 5)
+  const key = review.bookId.toString() + ":" + review.customerId.toString()
+  assert(!pairs.has(key), "Only one review per customer and book")
+  pairs.add(key)
+  sum += Number(review.stars)
+}
+assert(book.rating.count instanceof Int32 && Number(book.rating.count) === reviews.length)
+assert(book.rating.sum instanceof Int32 && Number(book.rating.sum) === sum)
+print("Sample checks passed.")

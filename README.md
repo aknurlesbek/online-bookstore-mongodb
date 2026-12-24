@@ -1,17 +1,28 @@
-# Online bookstore · MongoDB
-Astana IT University, Advanced Databases (NoSQL), BDA-2509. Moldir Kaidar and Lesbek Aknur.
+# Online Bookstore
 
-Assignment 3 design draft. Student review pending. No Atlas deployment, secondary indexes or server query tests. All sample identities are fictional.
+Astana IT University · Big Data Analytics · Advanced Databases (NoSQL)  
+BDA-2509 · Moldir Kaidar and Lesbek Aknur
 
-Readers browse printed titles and place orders. Staff maintain stock and report sales. The books collection holds current prices, stock, bounded author credits and rating totals. Authors owns the master names. Customers stores profiles. Orders keeps up to 20 historical lines per receipt. Reviews links individual comments to books and customers. Use Decimal128 for KZT and UTC dates.
+Assignment 3 describes how a bookstore manages books, purchases and reviews in MongoDB. The database and secondary indexes will be implemented later.
 
-- docs/a3/ contains the report, PNG diagrams and editable SVG sources (open in Inkscape).
-- data/samples/ contains one relaxed Extended JSON document per collection. File stems are collection names.
-- queries/a3_queries.js contains the three highest priorities. Example 02 changes stock. Do not run the file against a live store.
-- check.js validates this specific sample set offline. From this directory run `mongosh --nodb --norc --quiet --file check.js`. Update expected values when changing fixtures.
+## Collections
 
-## Later implementation
-Check the next assignment brief first. For an approved Atlas exercise use an isolated database, load authors and customers before books, then orders and reviews with a BSON-aware Extended JSON reader. Verify types, references and counters before testing. Test rollback on insufficient stock. Compare query plans when the indexing stage is assigned. Keep credentials outside Git.
+- **books** stores current prices in KZT, stock, up to five authors and rating totals.
+- **authors** stores each author’s name.
+- **customers** stores customer names and email addresses.
+- **orders** keeps the price paid for each of up to 20 different titles.
+- **reviews** allows one editable review per customer per book. Readers do not need to buy the book here.
+
+## Files
+
+- [docs/a3](docs/a3) contains the [report](docs/a3/Assignment%203.pdf), [ERD](docs/a3/ERD.png), [CRD](docs/a3/CRD.png) and editable SVG files.
+- [data/samples](data/samples) contains one Extended JSON example per collection.
+- [queries/a3_queries.js](queries/a3_queries.js) contains the three example queries. Query 02 changes stock and covers only one part of checkout.
+
+## Check the samples
+
+Run `mongosh --nodb --norc --file check.js` from the project folder. It checks the sample files without connecting to a database.
 
 ## Sources
-[Lecture](https://youtu.be/3GHZd0zv170) · [Slides](https://speakerdeck.com/ygenkina/data-modeling-with-mongodb) · [MongoDB schema design](https://www.mongodb.com/docs/manual/data-modeling/schema-design-process/) · AITU Assignment 3, 2026–27.
+
+AITU Assignment 3 (2026–27) · [MongoDB lecture](https://youtu.be/3GHZd0zv170) · [Schema Design Process](https://www.mongodb.com/docs/manual/data-modeling/schema-design-process/)

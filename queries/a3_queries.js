@@ -1,4 +1,3 @@
-// Design examples only. 02 changes stock. Do not run as a checkout script.
 // 01
 db.books.findOne(
   { _id: ObjectId("6791b4ac0eab7c29403df0a2") },
